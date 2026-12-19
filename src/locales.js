@@ -68,7 +68,10 @@ export class Locales {
       save({ entries: [], open: [""] });
       return;
     }
-    if (!table) return;
+    if (!table) {
+      if (known) save({ entries: [], open: [""] });
+      return;
+    }
     const entries = table.entries.map((entry) => ({ ...entry, path, line: lines.at(entry.offset) }));
     save({ entries, open: table.open });
   }

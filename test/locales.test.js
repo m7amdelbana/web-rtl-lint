@@ -29,6 +29,19 @@ test("TypeScript objects", () => {
   clean({ "i18n/en.ts": en, "i18n/ar.ts": "export default { ...shared }" });
 });
 
+test("the default export wins over other objects", () => {
+  const en = 'const nav = { a: "One" };\nexport default { nav, b: "Two" };';
+  assert.deepEqual(rules({ "i18n/en.ts": en, "i18n/ar.ts": 'const nav = { a: "واحد" };\nexport default { nav };' }), ["missing-key"]);
+  const named = (name, body) => `const other = { z: "Zed" };\nconst ${name}: Texts = {${body}};\nexport default ${name};`;
+  assert.deepEqual(rules({ "i18n/en.ts": named("en", 'b: "Two"'), "i18n/ar.ts": named("ar", "") }), ["missing-key"]);
+  clean({ "i18n/en.ts": en, "i18n/ar.ts": 'export { default } from "./arabic";' });
+});
+
+test("empty files", () => {
+  assert.deepEqual(rules(pair({ a: "One" }, "")), ["parse-error"]);
+  assert.deepEqual(rules(pair({ a: "One" }, "{}")), ["missing-key"]);
+});
+
 test("damaged files", () => {
   const [broken] = findings({ "locales/en.json": { a: "One" }, "locales/ar.json": '{\n  "a": "واحد"\n  "b": "اثنان"\n}' });
   assert.deepEqual([broken.rule, broken.line], ["parse-error", 3]);
@@ -61,6 +74,11 @@ test("ICU plurals", () => {
   assert.deepEqual(check("{n, plural, =0 {لا أيام} =1 {يوم} =2 {يومان} few {# أيام} many {# يوما} other {# يوم}}"), []);
   assert.deepEqual(check("{n, plural, one {يوم} other {# يوم}}"), ["plural-forms"]);
   assert.deepEqual(check("{n, plural, zero {لا} one {يوم} two {يومان} few {# أيام} many {# يوما}}"), ["plural-other"]);
+});
+
+test("placeholders inside ICU forms", () => {
+  const forms = (names) => `{n, plural, ${names.map((name) => `${name} {{user}}`).join(" ")}}`;
+  clean(pair({ a: forms(["one", "other"]) }, { a: forms(["zero", "one", "two", "few", "many", "other"]) }));
 });
 
 test("plural keys", () => {

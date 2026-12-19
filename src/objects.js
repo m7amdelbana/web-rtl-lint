@@ -143,18 +143,28 @@ function flatten(node, prefix = "", result = { entries: [], open: [] }) {
   return result;
 }
 
-const EXPORT = /(?:\bexport\s+default|\bmodule\.exports\s*=|\b(?:const|let|var)\s+[\w$]+(?:\s*:[^={]+)?\s*=)\s*(?:[\w$.]+\(\s*)?(?=\{)/;
+const DEFAULT = /(?:\bexport\s+default|\bmodule\.exports\s*=)\s*(?:[\w$.]+\(\s*)?(?=(\{)|([A-Za-z_$][\w$]*))/;
+const variable = (name) => new RegExp(`\\b(?:const|let|var)\\s+${name}(?:\\s*:[^={]+)?\\s*=\\s*(?:[\\w$.]+\\(\\s*)?(?=\\{)`);
+
+/** Finds the default export, or the first object when there is none. */
+function findObject(code) {
+  const main = DEFAULT.exec(code);
+  if (main?.[1]) return main;
+  return variable(main ? main[2].replace(/\$/g, "\\$") : "[\\w$]+").exec(code);
+}
 
 /** Returns flattened entries, or null when a script has no object to read. */
 export function readObject(text, isJson) {
   let start = text.charCodeAt(0) === 0xfeff ? 1 : 0;
   if (!isJson) {
-    const match = EXPORT.exec(scanCode(text, { jsx: false }).code);
+    const match = findObject(scanCode(text, { jsx: false }).code);
     if (!match) return null;
     start = match.index + match[0].length;
   }
   const reader = new Reader(text, start);
-  if (reader.skip() !== "{") return null;
+  const first = reader.skip();
+  if (first === undefined) throw new ObjectError("the file is empty", 0);
+  if (first !== "{") return null;
   const tree = reader.object();
   if (isJson) {
     if (reader.skip() !== undefined) throw new ObjectError("unexpected text after the last '}'", reader.i);

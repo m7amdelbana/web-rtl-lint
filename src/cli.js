@@ -110,7 +110,7 @@ export function main(argv, { print = console.log, printError = console.error } =
   try {
     return run(argv, print);
   } catch (error) {
-    if (!(error instanceof ConfigError)) throw error;
+    if (!(error instanceof ConfigError) && !error.syscall) throw error;
     printError(`web-rtl-lint: ${error.message}`);
     return 2;
   }

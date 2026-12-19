@@ -14,6 +14,7 @@ class Scanner {
     this.tags = [];
     this.texts = [];
     this.last = "";
+    this.notTags = new Set();
   }
 
   startsExpression() {
@@ -108,10 +109,14 @@ class Scanner {
 
   /** Generics such as `<T>(x: T) => x` look like tags, so undo everything if no closing tag follows. */
   attempt(i) {
+    if (this.notTags.has(i)) return -1;
     const lists = [this.strings, this.comments, this.tags, this.texts];
     const sizes = lists.map((list) => list.length);
     const end = this.element(i, null);
-    if (end < 0) lists.forEach((list, index) => list.splice(sizes[index]));
+    if (end < 0) {
+      this.notTags.add(i);
+      lists.forEach((list, index) => list.splice(sizes[index]));
+    }
     return end;
   }
 

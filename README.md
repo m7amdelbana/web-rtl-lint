@@ -138,7 +138,7 @@ These are left alone on purpose:
 - styles inside `[dir]`, `:dir()`, `[lang]` or `.rtl` selectors, and classes with `rtl:` or `ltr:`
 - classes chosen by a check such as `isRTL ? … : …` or `locale === "ar" ? … : …`
 - stylesheets in a package that uses `rtlcss`, `postcss-rtlcss` or `stylis-plugin-rtl`, because the build already mirrors them
-- lines marked with `rtl:ignore`
+- declarations marked with `/* rtl:ignore */`
 - text in projects that have no translation files
 
 ## Configuration

@@ -43,9 +43,9 @@ function* tagProblems(text, tags, { localized, helpers }) {
       }
     }
     const direction = tag.attrs.find((attr) => /^(?::|v-bind:)?dir$/.test(attr.name));
-    if (tag.name === "html") {
+    if (tag.name === "html" || tag.name === "Html") {
       if (!helpers.setsDirection && (!direction || direction.value === "ltr") && !tag.attrs.some((attr) => attr.name === "...")) {
-        const message = direction ? 'dir="ltr" is fixed; set it from the language' : "<html> has no dir; set it from the language";
+        const message = direction ? 'dir="ltr" is fixed; set it from the language' : `<${tag.name}> has no dir; set it from the language`;
         yield { rule: "missing-dir", offset: tag.start, message, subject: "html" };
       }
     } else if (direction?.value === "ltr") {
@@ -187,6 +187,7 @@ function* markupProblems(text, kind, context) {
   }
   for (const section of scan.sections) {
     const body = text.slice(section.start, section.end);
+    if (section.type !== "script" && section.type !== "style") continue;
     const type = section.tag.attrs.find((attr) => attr.name === "type")?.value ?? "";
     if (section.type === "script" && type && !/javascript|module|typescript/.test(type)) continue;
     const problems =

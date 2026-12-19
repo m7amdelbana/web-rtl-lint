@@ -43,6 +43,13 @@ function readIgnores(text) {
   return ignores;
 }
 
+/** Honors rtlcss comments on the same line, or alone on the line before. */
+function hasRtlIgnore(text, line) {
+  if (!text.includes("rtl:ignore")) return false;
+  const lines = text.split("\n");
+  return /\brtl:ignore\b/.test(lines[line - 1]) || /^\s*\/\*!?\s*rtl:ignore\s*\*\/\s*$/.test(lines[line - 2] ?? "");
+}
+
 /** Returns { findings, scanned } for a project folder. */
 export function lint(root, config) {
   const texts = new Map();
@@ -63,12 +70,13 @@ export function lint(root, config) {
   const sources = files.filter(
     (path) => SOURCE.test(path) && !NOT_SOURCE.test(path) && !translations.has(path) && statSync(join(root, path)).size <= MAX_SIZE,
   );
+  const inSources = new Set(sources);
   const flipped = files
     .filter((path) => /(?:^|\/)package\.json$/.test(path) && FLIPS_CSS.test(read(path)))
     .map((path) => path.slice(0, -"package.json".length));
   const context = {
     localized: locales.groups.size > 0,
-    helpers: { setsDirection: sources.some((path) => setsDirection(read(path))) },
+    helpers: { setsDirection: files.some((path) => SOURCE.test(path) && (inSources.has(path) || /\.config\.\w+$/.test(path)) && setsDirection(read(path))) },
   };
   for (const path of sources) {
     const text = read(path);
@@ -86,7 +94,7 @@ export function lint(root, config) {
     finding.severity = config.severity(finding.rule);
     if (finding.severity === "off") return false;
     if (!ignores.has(finding.path)) ignores.set(finding.path, readIgnores(read(finding.path)));
-    if (/\brtl:ignore\b/.test(read(finding.path).split("\n")[finding.line - 1])) return false;
+    if (hasRtlIgnore(read(finding.path), finding.line)) return false;
     const rules = [0, finding.line].flatMap((line) => ignores.get(finding.path).get(line) ?? []);
     return !rules.some((names) => !names.length || names.includes(finding.rule));
   });

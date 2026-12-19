@@ -1,3 +1,4 @@
+const ICU_BLOCK = /\{\s*\w+\s*,\s*(?:plural|select|selectordinal)\s*,/;
 const EXACT = { "=0": "zero", "=1": "one", "=2": "two" };
 
 class MessageError extends Error {}
@@ -82,7 +83,7 @@ function parseIcu(text) {
 }
 
 /** Returns { style, names, plurals, error } for one message. */
-export function analyze(text, style = /\{\{/.test(text) ? "i18next" : "icu") {
+export function analyze(text, style = !ICU_BLOCK.test(text) && text.includes("{{") ? "i18next" : "icu") {
   if (style === "i18next") {
     const names = new Set([...text.matchAll(/\{\{-?\s*([\w.[\]$-]+)[^{}]*\}\}/g)].map((match) => match[1]));
     return { style, names, plurals: [] };

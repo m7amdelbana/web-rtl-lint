@@ -27,6 +27,7 @@ test("CSS that already handles direction", () => {
   assert.deepEqual(css('[dir="rtl"] .a { margin-left: 8px } .a:dir(ltr) { left: 4px } .rtl { .b { left: 4px } } [lang="ar"] .c { left: 4px } .d:not([data-lang="ar"]) { left: 4px }'), []);
   assert.deepEqual(css("/* margin-left: 8px; */ .a { background: url(left:4px;) }"), []);
   assert.deepEqual(css(".a { margin-left: 8px; /* rtl:ignore */ }"), []);
+  assert.deepEqual(css(".a {\n  /* rtl:ignore */\n  margin-left: 8px;\n  left: 4px;\n}"), ["physical-layout"]);
   const styles = { "web/a.css": ".a { left: 4px }" };
   assert.deepEqual(rules({ ...styles, "web/package.json": { devDependencies: { rtlcss: "4" } } }), []);
   assert.deepEqual(rules({ ...styles, "other/package.json": { devDependencies: { rtlcss: "4" } } }), ["physical-layout"]);
@@ -78,6 +79,21 @@ test("code that only looks like JSX", () => {
   assert.equal(scanCode(code).code.length, code.length);
 });
 
+test("expressions in Vue and Svelte", () => {
+  const clean = (files) => assert.deepEqual(rules({ ...translated, ...files }), []);
+  clean({ "A.vue": '<template><p>{{ a < b ? "Yes ok" : "No way" }}</p></template>' });
+  clean({ "A.vue": '<template lang="pug">\np Hello there\n</template>\n<i18n>{"en": {"a": "Hello there"}}</i18n>' });
+  clean({ "A.svelte": '{#if a < b}<p>{$t("a")}</p>{/if}' });
+  clean({ "A.svelte": '<button on:click={() => { if (a > b) { c({ d: { e: "}" } }) } }}>{$t("a")}</button>' });
+  assert.deepEqual(rules({ ...translated, "A.svelte": '<button on:click={() => a > b} class="ml-2">1 < 2 Hello</button>' }), ["hardcoded-text", "physical-layout"]);
+});
+
+test("broken JSX doesn't hang", () => {
+  const start = Date.now();
+  scanCode("x = " + "<a b={".repeat(200));
+  assert.ok(Date.now() - start < 1000);
+});
+
 test("icons", () => {
   assert.deepEqual(jsx("const a = <p><ChevronLeft /><FiArrowRight /><MdArrowBack /></p>;"), ["unmirrored-icon", "unmirrored-icon", "unmirrored-icon"]);
   assert.deepEqual(jsx('const a = <p><ArrowUp /><ArrowLeftRight /><ChevronLeft className="rtl:rotate-180" /></p>;'), []);
@@ -91,6 +107,8 @@ test("page direction", () => {
   assert.deepEqual(rules({ "index.html": "<html></html>", "src/main.ts": "document.documentElement.dir = dir;" }), []);
   assert.deepEqual(jsx("const a = <html lang={l}><body /></html>;"), ["missing-dir"]);
   assert.deepEqual(jsx("const a = <html lang={l} dir={d}><body /></html>;"), []);
+  assert.deepEqual(rules({ "nuxt.config.ts": 'export default { app: { head: { htmlAttrs: { dir: "rtl" } } } }', "index.html": "<html></html>" }), []);
+  assert.deepEqual(rules({ "pages/_document.jsx": 'x = <Html lang="en"><Head /></Html>;' }), ["missing-dir"]);
   assert.deepEqual(jsx('const a = <p dir="ltr" />;'), []);
   assert.deepEqual(jsx('const a = <p dir="ltr" />;', { rules: { "forced-ltr": "warning" } }), ["forced-ltr"]);
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { main } from "../src/cli.js";
@@ -75,6 +75,14 @@ test("skipped and excluded files", () => {
   assert.deepEqual(findings({ "src/legacy/a.css": style }, { exclude: ["src/legacy/"] }), []);
   assert.equal(findings({ "src/legacy/a.css": style }, { exclude: ["lega"] }).length, 1);
 });
+
+test("unreadable files give a clear error", { skip: process.getuid?.() === 0 || process.platform === "win32" }, () =>
+  withProject(project, (root) => {
+    chmodSync(join(root, "src/locales/ar.json"), 0);
+    const { code, errors } = run(root);
+    assert.equal(code, 2);
+    assert.match(errors, /ar\.json/);
+  }));
 
 test("broken links are skipped", () =>
   withProject(project, (root) => {

@@ -7,26 +7,45 @@ export function scanMarkup(text, kind) {
   const texts = [];
   const sections = [];
   const stack = [];
-  const expression = kind === "svelte" ? /\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g : /\{\{[\s\S]*?\}\}/g;
   let i = 0;
 
-  function addText(start, end) {
-    let position = start;
-    const segment = text.slice(start, end);
-    for (const match of segment.matchAll(expression)) {
-      if (start + match.index > position) texts.push({ start: position, end: start + match.index, parent: stack.at(-1) });
-      position = start + match.index + match[0].length;
+  /** Returns the end of a {…} or {{…}} expression, or the same offset when there isn't one. */
+  function expression(start) {
+    if (kind !== "svelte") {
+      const end = text.startsWith("{{", start) ? text.indexOf("}}", start) : -1;
+      return end < 0 ? start : end + 2;
     }
-    if (end > position) texts.push({ start: position, end, parent: stack.at(-1) });
+    if (text[start] !== "{") return start;
+    const pattern = /[{}]|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+    pattern.lastIndex = start;
+    let depth = 0;
+    for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+      depth += { "{": 1, "}": -1 }[match[0]] ?? 0;
+      if (!depth) return pattern.lastIndex;
+    }
+    return text.length;
+  }
+
+  /** Reads text up to the next tag, leaving expressions out. */
+  function readText() {
+    let start = i;
+    const add = () => i > start && texts.push({ start, end: i, parent: stack.at(-1) });
+    while (i < text.length && !(text[i] === "<" && /[A-Za-z!/]/.test(text[i + 1] ?? ""))) {
+      const end = expression(i);
+      if (end === i) i += 1;
+      else {
+        add();
+        i = end;
+        start = i;
+      }
+    }
+    add();
   }
 
   while (i < text.length) {
-    const open = text.indexOf("<", i);
-    if (open < 0) {
-      addText(i, text.length);
-      break;
-    }
-    if (open > i) addText(i, open);
+    readText();
+    if (i >= text.length) break;
+    const open = i;
     if (text.startsWith("<!--", open)) {
       const end = text.indexOf("-->", open);
       i = end < 0 ? text.length : end + 3;
@@ -47,9 +66,18 @@ export function scanMarkup(text, kind) {
     const tag = { name, start: open, attrs: [], parent: stack.at(-1) ?? null };
     i = open + 1 + name.length;
     while (i < text.length && text[i] !== ">") {
+      if (kind === "svelte" && text[i] === "{") {
+        i = expression(i);
+        continue;
+      }
       const pattern = /([^\s=>/"'{}]+)(?:\s*=\s*("[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^\s>]+))?|[^>]/y;
       pattern.lastIndex = i;
       const match = pattern.exec(text);
+      if (kind === "svelte" && match[1] && text[i + match[1].length] === "=" && text[i + match[1].length + 1] === "{") {
+        const from = i + match[1].length + 1;
+        pattern.lastIndex = expression(from);
+        match[2] = text.slice(from, pattern.lastIndex);
+      }
       if (match[1]) {
         const value = match[2];
         const to = pattern.lastIndex;
@@ -69,7 +97,8 @@ export function scanMarkup(text, kind) {
     i += 1;
     tag.end = i;
     tags.push(tag);
-    if (name === "script" || name === "style") {
+    const isPug = name === "template" && tag.attrs.some((attr) => attr.name === "lang" && attr.value === "pug");
+    if (name === "script" || name === "style" || name === "i18n" || isPug) {
       const end = text.slice(i).search(new RegExp(`</${name}\\s*>`));
       const stop = end < 0 ? text.length : i + end;
       sections.push({ type: name, start: i, end: stop, tag });
