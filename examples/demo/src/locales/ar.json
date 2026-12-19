@@ -1,0 +1,5 @@
+{
+  "welcome": "مرحبا بعودتك, {nmae}",
+  "lessons": "{count, plural, one {درس واحد} other {# درس}}",
+  "retry": "Try again"
+}

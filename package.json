@@ -1,0 +1,17 @@
+{
+  "name": "web-rtl-lint",
+  "version": "0.1.0",
+  "description": "Find Arabic localization and right-to-left layout problems in web projects",
+  "type": "module",
+  "bin": { "web-rtl-lint": "bin/web-rtl-lint.js" },
+  "files": ["bin", "src"],
+  "engines": { "node": ">=18.3" },
+  "scripts": {
+    "test": "node --test",
+    "screenshot": "node docs/make-screenshot.js"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/m7amdelbana/web-rtl-lint.git" },
+  "keywords": ["rtl", "arabic", "i18n", "localization", "lint", "tailwind", "css", "react", "vue", "icu"],
+  "author": "Mohamed Elbana",
+  "license": "MIT"
+}

@@ -1,0 +1,28 @@
+export const RULES = {
+  "parse-error": ["error", "A translation file can't be read"],
+  "missing-language": ["error", "A translation file has no version for the target language"],
+  "missing-key": ["error", "A key has no translation"],
+  "placeholder-mismatch": ["error", "A translation uses a value the app doesn't pass"],
+  "invalid-message": ["error", "A message has broken braces"],
+  "plural-other": ["error", "A plural has no 'other' form"],
+  "missing-dir": ["error", "The page never sets its direction"],
+  "plural-forms": ["warning", "A plural lacks forms the target language needs"],
+  "placeholder-dropped": ["warning", "A translation leaves out a value the base text shows"],
+  "tag-mismatch": ["warning", "A translation has different tags from the base text"],
+  "extra-key": ["warning", "A translated key doesn't exist in the base language"],
+  "duplicate-key": ["warning", "A key is defined more than once"],
+  "empty-translation": ["warning", "A translation is empty"],
+  "untranslated": ["warning", "A translation is identical to the base text"],
+  "hardcoded-text": ["warning", "User-facing text isn't localized"],
+  "physical-layout": ["warning", "Layout uses left/right, so it won't mirror"],
+  "text-alignment": ["warning", "Text is aligned to a fixed side"],
+  "unmirrored-icon": ["warning", "A directional icon won't mirror"],
+  "forced-ltr": ["off", "An element is forced to left-to-right"],
+  "arabic-punctuation": ["warning", "Latin , ; ? used after Arabic text"],
+  "presentation-forms": ["warning", "Arabic typed with legacy presentation-form characters"],
+  "bidi-balance": ["warning", "Bidirectional control characters aren't closed"],
+  "arabic-tashkeel": ["off", "Arabic text contains diacritics"],
+  "arabic-digits": ["off", "Arabic text uses the wrong digit style"],
+};
+
+export const SEVERITIES = ["error", "warning", "off"];
